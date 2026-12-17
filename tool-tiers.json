@@ -4,7 +4,7 @@
   "classifiedAt": "2026-12-17",
   "classifier": "manual",
   "status": "classified-manual",
-  "notes": "Tiers assigned from DocuSeal REST semantics: list/get = read; create/update/clone/merge = write; archive (DELETE soft-archive) = admin. Pro-plan endpoints are still write tier with Pro called out in tool descriptions. Runtime ToolDef.tier matches these ratings.",
+  "notes": "Tiers assigned from DocuSeal REST semantics: list/get = read; create/update/clone/merge = write; archive/unarchive (soft-archive) = admin. Pro-plan endpoints are still write tier with Pro called out in tool descriptions. Runtime ToolDef.tier matches these ratings.",
   "tools": [
     { "name": "list_submissions", "tier": "read", "endpoint": "GET /submissions" },
     { "name": "get_submission", "tier": "read", "endpoint": "GET /submissions/{id}" },
@@ -15,6 +15,7 @@
     { "name": "create_submission_from_html", "tier": "write", "endpoint": "POST /submissions/html", "notes": "Pro plan" },
     { "name": "update_submission", "tier": "write", "endpoint": "PUT /submissions/{id}" },
     { "name": "archive_submission", "tier": "admin", "endpoint": "DELETE /submissions/{id}", "notes": "Archives; never permanently deletes" },
+    { "name": "unarchive_submission", "tier": "admin", "endpoint": "PUT /submissions/{id} archived=false" },
     { "name": "list_submitters", "tier": "read", "endpoint": "GET /submitters" },
     { "name": "get_submitter", "tier": "read", "endpoint": "GET /submitters/{id}" },
     { "name": "update_submitter", "tier": "write", "endpoint": "PUT /submitters/{id}" },
@@ -27,6 +28,7 @@
     { "name": "merge_templates", "tier": "write", "endpoint": "POST /templates/merge", "notes": "Pro plan" },
     { "name": "update_template", "tier": "write", "endpoint": "PUT /templates/{id}" },
     { "name": "update_template_documents", "tier": "write", "endpoint": "PUT /templates/{id}/documents", "notes": "Pro plan" },
-    { "name": "archive_template", "tier": "admin", "endpoint": "DELETE /templates/{id}", "notes": "Archives; never permanently deletes" }
+    { "name": "archive_template", "tier": "admin", "endpoint": "DELETE /templates/{id}", "notes": "Archives; never permanently deletes" },
+    { "name": "unarchive_template", "tier": "admin", "endpoint": "PUT /templates/{id} archived=false" }
   ]
 }

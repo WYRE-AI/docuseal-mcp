@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe('tool tiers', () => {
-  it('exposes exactly 22 tools across read/write/admin', () => {
+  it('exposes exactly 24 tools across read/write/admin', () => {
     expect(ALL_TOOL_DEFS).toHaveLength(TOOL_COUNT);
     expect(ALL_TOOL_DEFS.filter((t) => t.tier === 'read')).toHaveLength(READ_TOOLS);
     expect(ALL_TOOL_DEFS.filter((t) => t.tier === 'write')).toHaveLength(WRITE_TOOLS);
@@ -61,6 +61,12 @@ describe('tool tiers', () => {
 
   it('parseToolTiers defaults to all tiers', () => {
     expect([...parseToolTiers(undefined)].sort()).toEqual([...ALL_TIERS].sort());
+    expect([...parseToolTiers('')].sort()).toEqual([...ALL_TIERS].sort());
+  });
+
+  it('parseToolTiers rejects separator-only values', () => {
+    expect(() => parseToolTiers(',')).toThrow(/contains no tiers/i);
+    expect(() => parseToolTiers(', ,')).toThrow(/contains no tiers/i);
   });
 
   it('narrowTiers never widens', () => {

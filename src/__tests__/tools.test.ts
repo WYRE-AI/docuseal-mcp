@@ -102,22 +102,31 @@ describe('tool handlers', () => {
     expect(textOf(result)).toContain('"id": 2');
   });
 
-  it('create_submission_from_docx POSTs /submissions/docx', async () => {
+  it('create_submission_from_docx POSTs /submissions/docx and preserves variables', async () => {
     stubPublicDns();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string | URL | Request) => {
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
         expect(String(url)).toBe(`${FAKE_BASE_URL}/submissions/docx`);
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+          documents: [{ name: 'a.docx', file: 'base64' }],
+          variables: { customer: 'Acme' },
+        });
         return jsonResponse({ id: 3 });
       }),
     );
     const result = await call('create_submission_from_docx', {
       documents: [{ name: 'a.docx', file: 'base64' }],
+      variables: { customer: 'Acme' },
     });
     expect(textOf(result)).toContain('"id": 3');
   });
 
-  it('create_submission_from_html POSTs /submissions/html', async () => {
+  it('create_submission_from_html requires documents[].html', async () => {
+    const missing = await call('create_submission_from_html', { html: ['<p>Hi</p>'] });
+    expect(missing.isError).toBe(true);
+    expect(textOf(missing)).toMatch(/documents/i);
+
     stubPublicDns();
     vi.stubGlobal(
       'fetch',
@@ -126,7 +135,9 @@ describe('tool handlers', () => {
         return jsonResponse({ id: 4 });
       }),
     );
-    const result = await call('create_submission_from_html', { html: ['<p>Hi {{Name}}</p>'] });
+    const result = await call('create_submission_from_html', {
+      documents: [{ html: '<p>Hi {{Name}}</p>' }],
+    });
     expect(textOf(result)).toContain('"id": 4');
   });
 
@@ -172,6 +183,36 @@ describe('tool handlers', () => {
     );
     const result = await call('archive_submission', { id: 5 });
     expect(textOf(result)).toContain('archived_at');
+  });
+
+  it('unarchive_submission PUTs archived=false', async () => {
+    stubPublicDns();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        expect(String(url)).toBe(`${FAKE_BASE_URL}/submissions/5`);
+        expect(init?.method).toBe('PUT');
+        expect(JSON.parse(String(init?.body))).toEqual({ archived: false });
+        return jsonResponse({ id: 5, archived_at: null });
+      }),
+    );
+    const result = await call('unarchive_submission', { id: 5 });
+    expect(textOf(result)).toContain('"id": 5');
+  });
+
+  it('unarchive_template PUTs archived=false', async () => {
+    stubPublicDns();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        expect(String(url)).toBe(`${FAKE_BASE_URL}/templates/11`);
+        expect(init?.method).toBe('PUT');
+        expect(JSON.parse(String(init?.body))).toEqual({ archived: false });
+        return jsonResponse({ id: 11 });
+      }),
+    );
+    const result = await call('unarchive_template', { id: 11 });
+    expect(textOf(result)).toContain('"id": 11');
   });
 
   it('list_submitters / get_submitter / update_submitter', async () => {

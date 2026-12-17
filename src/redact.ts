@@ -56,7 +56,8 @@ function redactValue(value: unknown, extras: readonly (string | undefined)[]): u
 export function redactText(text: string, extras: readonly (string | undefined)[] = []): string {
   let out = text;
   for (const secret of extras) {
-    if (secret && secret.length >= 8) {
+    // Redact every explicitly supplied nonempty secret (no min-length gate).
+    if (secret) {
       out = out.split(secret).join(REDACTED);
     }
   }

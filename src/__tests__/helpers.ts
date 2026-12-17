@@ -5,10 +5,10 @@ export const FAKE_API_KEY = 'docuseal-test-api-key-not-real-0123456789abcdef';
 export const FAKE_BASE_URL = 'https://api.docuseal.com';
 export const FAKE_SELF_HOSTED = 'https://docuseal.example.com';
 
-export const TOOL_COUNT = 22;
+export const TOOL_COUNT = 24;
 export const READ_TOOLS = 7;
 export const WRITE_TOOLS = 13;
-export const ADMIN_TOOLS = 2;
+export const ADMIN_TOOLS = 4;
 
 export function mintS2s(secret: string, t = Math.floor(Date.now() / 1000)): string {
   return `t=${t},v1=${createHmac('sha256', secret).update(`t=${t}`).digest('hex')}`;

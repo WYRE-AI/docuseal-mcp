@@ -7,6 +7,10 @@ describe('redact', () => {
     expect(redactText(`token=${FAKE_API_KEY}`, [FAKE_API_KEY])).toBe(`token=${REDACTED}`);
   });
 
+  it('redacts short explicitly supplied secrets', () => {
+    expect(redactText('denied abc1234', ['abc1234'])).toBe(`denied ${REDACTED}`);
+  });
+
   it('redacts credential-looking object keys', () => {
     const text = renderSafe({ apiKey: 'secret-value-here', name: 'ok' }, 10_000, []);
     expect(text).toContain(REDACTED);

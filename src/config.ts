@@ -44,7 +44,9 @@ export function parseToolTiers(raw: string | undefined): ReadonlySet<ToolTier> {
     }
     tiers.add(value as ToolTier);
   }
-  if (tiers.size === 0) return new Set(DEFAULT_TIERS);
+  if (tiers.size === 0) {
+    throw new Error(`${TOOL_TIERS_ENV} contains no tiers. Allowed: ${ALL_TIERS.join(', ')}.`);
+  }
   return tiers;
 }
 

@@ -103,11 +103,16 @@ const CreateFromDocumentsSchema = z
   })
   .passthrough();
 
+/** DOCX one-off submissions support top-level dynamic content `variables`. */
+const CreateFromDocxSchema = CreateFromDocumentsSchema.extend({
+  variables: JsonObjectSchema.optional(),
+});
+
+/** HTML one-off submissions require documents[].html (no top-level html). */
 const CreateFromHtmlSchema = z
   .object({
+    documents: NonEmptyJsonArraySchema,
     name: z.string().max(512).optional(),
-    html: z.array(z.union([z.string(), JsonObjectSchema])).min(1).optional(),
-    documents: JsonArraySchema.optional(),
     submitters: JsonArraySchema.optional(),
     send_email: z.boolean().optional(),
     send_sms: z.boolean().optional(),
@@ -116,20 +121,16 @@ const CreateFromHtmlSchema = z
     bcc_completed: z.string().max(320).optional(),
     reply_to: z.string().max(320).optional(),
     expire_at: z.string().max(64).optional(),
+    template_ids: z.array(z.union([z.number().int().positive(), z.string().regex(/^\d+$/)])).optional(),
     message: JsonObjectSchema.optional(),
   })
-  .passthrough()
-  .superRefine((val, ctx) => {
-    if (!val.html && !val.documents) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'html or documents is required.', path: ['html'] });
-    }
-  });
+  .passthrough();
 
 const UpdateSubmissionSchema = z.object({
   id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]).transform((v) => Number(v)),
   name: z.string().max(512).optional(),
   expire_at: z.union([z.string().max(64), z.null()]).optional(),
-  // archived is intentionally omitted: archive/unarchive is admin-only via archive_submission.
+  // archived is intentionally omitted from write tier; use archive_* / unarchive_* (admin).
 });
 
 const ListSubmittersSchema = z.object({
@@ -187,13 +188,27 @@ const CreateTemplateFromDocumentsSchema = z
 
 const CreateTemplateFromHtmlSchema = z
   .object({
-    html: z.union([z.string().min(1), z.array(z.union([z.string(), JsonObjectSchema])).min(1)]),
+    // Template HTML allows top-level html (single doc) or documents[] (multi-doc).
+    html: z.string().min(1).optional(),
+    html_header: z.string().max(100_000).optional(),
+    html_footer: z.string().max(100_000).optional(),
+    size: z.string().max(32).optional(),
+    documents: JsonArraySchema.optional(),
     name: z.string().max(512).optional(),
     folder_name: z.string().max(256).optional(),
     external_id: z.string().max(256).optional(),
     shared_link: z.boolean().optional(),
   })
-  .passthrough();
+  .passthrough()
+  .superRefine((val, ctx) => {
+    if (!val.html && !val.documents) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'html or documents is required.',
+        path: ['html'],
+      });
+    }
+  });
 
 const CloneTemplateSchema = z.object({
   id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]).transform((v) => Number(v)),
@@ -218,7 +233,7 @@ const UpdateTemplateSchema = z.object({
   external_id: z.string().max(256).optional(),
   folder_name: z.string().max(256).optional(),
   roles: z.array(z.string().max(128)).optional(),
-  // archived is intentionally omitted: archive/unarchive is admin-only via archive_template.
+  // archived is intentionally omitted from write tier; use archive_* / unarchive_* (admin).
 });
 
 const UpdateTemplateDocumentsSchema = z
@@ -360,6 +375,10 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
         items: { type: 'object' },
       },
       name: { type: 'string', description: 'Submission name.' },
+      variables: {
+        type: 'object',
+        description: 'Dynamic DOCX content variables (e.g. [[variable_name]] replacements).',
+      },
       submitters: { type: 'array', description: 'Submitters for the request.', items: { type: 'object' } },
       send_email: { type: 'boolean', description: 'Send signature emails (default true).' },
       send_sms: { type: 'boolean', description: 'Send signature SMS (default false).' },
@@ -373,7 +392,7 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
     },
     ['documents'],
     async (args, creds) => {
-      const body = parseArgs(CreateFromDocumentsSchema, args);
+      const body = parseArgs(CreateFromDocxSchema, args);
       return docusealRequest(creds, { method: 'POST', path: '/submissions/docx', body });
     },
   ),
@@ -381,10 +400,13 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
   defineTool(
     'create_submission_from_html',
     'write',
-    'Create a one-off DocuSeal submission from HTML content. Requires a DocuSeal Pro plan.',
+    'Create a one-off DocuSeal submission from HTML documents. Requires a DocuSeal Pro plan. Each documents[] item must include an html string (and may include html_header, html_footer, size).',
     {
-      html: { type: 'array', description: 'HTML documents or HTML strings with field tags.', items: {} },
-      documents: { type: 'array', description: 'Alternate documents array (html/file).', items: { type: 'object' } },
+      documents: {
+        type: 'array',
+        description: 'Documents built from HTML. Each item needs an html string with field tags; optional html_header, html_footer, size, name.',
+        items: { type: 'object' },
+      },
       name: { type: 'string', description: 'Submission name.' },
       submitters: { type: 'array', description: 'Submitters for the request.', items: { type: 'object' } },
       send_email: { type: 'boolean', description: 'Send signature emails (default true).' },
@@ -394,9 +416,10 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
       bcc_completed: { type: 'string', description: 'BCC address for completed documents.' },
       reply_to: { type: 'string', description: 'Reply-To for notification emails.' },
       expire_at: { type: 'string', description: 'Expiration timestamp.' },
+      template_ids: { type: 'array', description: 'Optional existing template IDs to include.', items: { type: 'integer' } },
       message: { type: 'object', description: 'Custom email subject/body.' },
     },
-    [],
+    ['documents'],
     async (args, creds) => {
       const body = parseArgs(CreateFromHtmlSchema, args);
       return docusealRequest(creds, { method: 'POST', path: '/submissions/html', body });
@@ -423,12 +446,24 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
   defineTool(
     'archive_submission',
     'admin',
-    'Archive a DocuSeal submission (soft-delete). DocuSeal archives submissions; this never permanently deletes them.',
+    'Archive a DocuSeal submission (soft-delete via DELETE). DocuSeal archives submissions; this never permanently deletes them. Restore with unarchive_submission.',
     { id: { type: 'integer', description: 'Submission ID to archive.' } },
     ['id'],
     async (args, creds) => {
       const { id } = parseArgs(IdSchema, args);
       return docusealRequest(creds, { method: 'DELETE', path: `/submissions/${id}` });
+    },
+  ),
+
+  defineTool(
+    'unarchive_submission',
+    'admin',
+    'Unarchive a DocuSeal submission (PUT archived=false). Admin-only restore path after archive_submission.',
+    { id: { type: 'integer', description: 'Submission ID to unarchive.' } },
+    ['id'],
+    async (args, creds) => {
+      const { id } = parseArgs(IdSchema, args);
+      return docusealRequest(creds, { method: 'PUT', path: `/submissions/${id}`, body: { archived: false } });
     },
   ),
 
@@ -578,15 +613,23 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
   defineTool(
     'create_template_from_html',
     'write',
-    'Create a DocuSeal fillable template from HTML content. Requires a DocuSeal Pro plan.',
+    'Create a DocuSeal fillable template from HTML content. Requires a DocuSeal Pro plan. Provide top-level html (single document) or documents[] (multi-document).',
     {
-      html: { description: 'HTML string or array of HTML documents with field tags.' },
+      html: { type: 'string', description: 'HTML template with field tags (single-document shortcut).' },
+      html_header: { type: 'string', description: 'HTML header repeated on every page.' },
+      html_footer: { type: 'string', description: 'HTML footer repeated on every page.' },
+      size: { type: 'string', description: 'Page size (e.g. Letter, A4).' },
+      documents: {
+        type: 'array',
+        description: 'Multi-document HTML templates (each item needs html).',
+        items: { type: 'object' },
+      },
       name: { type: 'string', description: 'Template name.' },
       folder_name: { type: 'string', description: 'Folder to create the template in.' },
       external_id: { type: 'string', description: 'Application-specific external ID.' },
       shared_link: { type: 'boolean', description: 'Allow shared-link submissions (default true).' },
     },
-    ['html'],
+    [],
     async (args, creds) => {
       const body = parseArgs(CreateTemplateFromHtmlSchema, args);
       return docusealRequest(creds, { method: 'POST', path: '/templates/html', body });
@@ -676,12 +719,24 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
   defineTool(
     'archive_template',
     'admin',
-    'Archive a DocuSeal template (soft-delete). DocuSeal archives templates; this never permanently deletes them.',
+    'Archive a DocuSeal template (soft-delete via DELETE). DocuSeal archives templates; this never permanently deletes them. Restore with unarchive_template.',
     { id: { type: 'integer', description: 'Template ID to archive.' } },
     ['id'],
     async (args, creds) => {
       const { id } = parseArgs(IdSchema, args);
       return docusealRequest(creds, { method: 'DELETE', path: `/templates/${id}` });
+    },
+  ),
+
+  defineTool(
+    'unarchive_template',
+    'admin',
+    'Unarchive a DocuSeal template (PUT archived=false). Admin-only restore path after archive_template.',
+    { id: { type: 'integer', description: 'Template ID to unarchive.' } },
+    ['id'],
+    async (args, creds) => {
+      const { id } = parseArgs(IdSchema, args);
+      return docusealRequest(creds, { method: 'PUT', path: `/templates/${id}`, body: { archived: false } });
     },
   ),
 ];
