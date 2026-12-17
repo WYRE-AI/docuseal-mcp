@@ -55,7 +55,7 @@ Never log credentials or `CONDUIT_S2S_SECRET`.
 | `create_submission_from_pdf` | write | `POST /submissions/pdf` (Pro) |
 | `create_submission_from_docx` | write | `POST /submissions/docx` (Pro) |
 | `create_submission_from_html` | write | `POST /submissions/html` (Pro) |
-| `update_submission` | write | `PUT /submissions/{id}` |
+| `update_submission` | write | `PUT /submissions/{id}` (name/expire only; archive is admin) |
 | `archive_submission` | admin | `DELETE /submissions/{id}` (archives) |
 | `list_submitters` | read | `GET /submitters` |
 | `get_submitter` | read | `GET /submitters/{id}` |
@@ -67,7 +67,7 @@ Never log credentials or `CONDUIT_S2S_SECRET`.
 | `create_template_from_html` | write | `POST /templates/html` (Pro) |
 | `clone_template` | write | `POST /templates/{id}/clone` |
 | `merge_templates` | write | `POST /templates/merge` (Pro) |
-| `update_template` | write | `PUT /templates/{id}` |
+| `update_template` | write | `PUT /templates/{id}` (no archive flag; archive is admin) |
 | `update_template_documents` | write | `PUT /templates/{id}/documents` (Pro) |
 | `archive_template` | admin | `DELETE /templates/{id}` (archives) |
 

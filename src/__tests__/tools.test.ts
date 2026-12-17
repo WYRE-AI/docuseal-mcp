@@ -130,19 +130,34 @@ describe('tool handlers', () => {
     expect(textOf(result)).toContain('"id": 4');
   });
 
-  it('update_submission PUTs body without id', async () => {
+  it('update_submission PUTs body without id and drops archived', async () => {
     stubPublicDns();
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
         expect(String(url)).toBe(`${FAKE_BASE_URL}/submissions/5`);
         expect(init?.method).toBe('PUT');
-        expect(JSON.parse(String(init?.body))).toEqual({ name: 'Renamed', archived: false });
+        expect(JSON.parse(String(init?.body))).toEqual({ name: 'Renamed' });
         return jsonResponse({ id: 5 });
       }),
     );
-    const result = await call('update_submission', { id: 5, name: 'Renamed', archived: false });
+    const result = await call('update_submission', { id: 5, name: 'Renamed', archived: true });
     expect(textOf(result)).toContain('"id": 5');
+  });
+
+  it('update_template drops undeclared archived field', async () => {
+    stubPublicDns();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        expect(String(url)).toBe(`${FAKE_BASE_URL}/templates/11`);
+        expect(JSON.parse(String(init?.body))).toEqual({ name: 'N' });
+        expect(JSON.parse(String(init?.body))).not.toHaveProperty('archived');
+        return jsonResponse({ id: 11, updated_at: 't' });
+      }),
+    );
+    const result = await call('update_template', { id: 11, name: 'N', archived: true });
+    expect(textOf(result)).toContain('updated_at');
   });
 
   it('archive_submission DELETEs submission', async () => {

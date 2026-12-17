@@ -129,7 +129,7 @@ const UpdateSubmissionSchema = z.object({
   id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]).transform((v) => Number(v)),
   name: z.string().max(512).optional(),
   expire_at: z.union([z.string().max(64), z.null()]).optional(),
-  archived: z.boolean().optional(),
+  // archived is intentionally omitted: archive/unarchive is admin-only via archive_submission.
 });
 
 const ListSubmittersSchema = z.object({
@@ -218,7 +218,7 @@ const UpdateTemplateSchema = z.object({
   external_id: z.string().max(256).optional(),
   folder_name: z.string().max(256).optional(),
   roles: z.array(z.string().max(128)).optional(),
-  archived: z.boolean().optional(),
+  // archived is intentionally omitted: archive/unarchive is admin-only via archive_template.
 });
 
 const UpdateTemplateDocumentsSchema = z
@@ -406,12 +406,11 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
   defineTool(
     'update_submission',
     'write',
-    'Update a DocuSeal submission name, expiration, or archive flag.',
+    'Update a DocuSeal submission name or expiration. Archiving is admin-only via archive_submission.',
     {
       id: { type: 'integer', description: 'Submission ID.' },
       name: { type: 'string', description: 'New submission name.' },
       expire_at: { type: ['string', 'null'], description: 'Expiration timestamp, or null to clear.' },
-      archived: { type: 'boolean', description: 'Archive (true) or unarchive (false).' },
     },
     ['id'],
     async (args, creds) => {
@@ -637,14 +636,13 @@ export const CATALOG_TOOLS: readonly ToolDef[] = [
   defineTool(
     'update_template',
     'write',
-    'Update a DocuSeal template name, folder, roles, external ID, or archive flag.',
+    'Update a DocuSeal template name, folder, roles, or external ID. Archiving is admin-only via archive_template.',
     {
       id: { type: 'integer', description: 'Template ID.' },
       name: { type: 'string', description: 'New template name.' },
       external_id: { type: 'string', description: 'External ID.' },
       folder_name: { type: 'string', description: 'Folder to move the template into.' },
       roles: { type: 'array', description: 'Submitter role names.', items: { type: 'string' } },
-      archived: { type: 'boolean', description: 'Set false to unarchive.' },
     },
     ['id'],
     async (args, creds) => {
