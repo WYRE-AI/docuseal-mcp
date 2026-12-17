@@ -1,0 +1,61 @@
+{
+  "name": "@wyre-ai/docuseal-mcp",
+  "version": "0.1.0",
+  "description": "MCP sidecar for the DocuSeal REST API (submissions, submitters, templates) via X-Auth-Token.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "docuseal-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "tool-tiers.json"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WYRE-AI/docuseal-mcp"
+  },
+  "homepage": "https://github.com/WYRE-AI/docuseal-mcp",
+  "bugs": {
+    "url": "https://github.com/WYRE-AI/docuseal-mcp/issues"
+  },
+  "scripts": {
+    "build": "tsup",
+    "prebuild": "npm run clean",
+    "dev": "tsup --watch",
+    "start": "node dist/index.js",
+    "start:http": "MCP_TRANSPORT=http node dist/http.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "docuseal",
+    "mcp",
+    "model-context-protocol",
+    "esignature",
+    "signatures"
+  ],
+  "author": "WYRE Technology",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "undici": "^7.16.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/github": "^12.0.11",
+    "@semantic-release/npm": "^13.2.0",
+    "@types/node": "^22.10.0",
+    "semantic-release": "^25.0.9",
+    "tsup": "^8.5.0",
+    "typescript": "~5.9.0",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
