@@ -53,9 +53,9 @@
     "semantic-release": "^25.0.9",
     "tsup": "^8.5.0",
     "typescript": "~5.9.0",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.12.0"
   }
 }
