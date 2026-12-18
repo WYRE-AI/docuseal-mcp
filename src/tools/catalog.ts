@@ -203,7 +203,7 @@ const CreateTemplateFromHtmlSchema = z
   .superRefine((val, ctx) => {
     if (!val.html && !val.documents) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'html or documents is required.',
         path: ['html'],
       });
@@ -245,7 +245,7 @@ const UpdateTemplateDocumentsSchema = z
   .passthrough()
   .superRefine((val, ctx) => {
     if (!val.documents) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'documents is required.', path: ['documents'] });
+      ctx.addIssue({ code: 'custom', message: 'documents is required.', path: ['documents'] });
     }
   });
 

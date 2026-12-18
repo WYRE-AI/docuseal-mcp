@@ -2,26 +2,26 @@
  * Zod helpers for tool argument validation.
  * Failures become ArgumentError (never reach DocuSeal).
  */
-import { z, type ZodTypeAny } from 'zod';
+import { z, type ZodType } from 'zod';
 import { ArgumentError } from '../types.js';
 import type { ToolArgs } from './types.js';
 
 const JsonValue: z.ZodType<unknown> = z.lazy(() =>
-  z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(JsonValue), z.record(JsonValue)]),
+  z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(JsonValue), z.record(z.string(), JsonValue)]),
 );
 
 /** Arbitrary JSON object with a hard key/depth budget via JSON size. */
-export const JsonObjectSchema = z.record(JsonValue).superRefine((obj, ctx) => {
+export const JsonObjectSchema = z.record(z.string(), JsonValue).superRefine((obj, ctx) => {
   const size = JSON.stringify(obj).length;
   if (size > 512_000) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'JSON object is too large.' });
+    ctx.addIssue({ code: 'custom', message: 'JSON object is too large.' });
   }
 });
 
 export const JsonArraySchema = z.array(JsonValue).superRefine((arr, ctx) => {
   const size = JSON.stringify(arr).length;
   if (size > 512_000) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'JSON array is too large.' });
+    ctx.addIssue({ code: 'custom', message: 'JSON array is too large.' });
   }
 });
 
@@ -29,11 +29,11 @@ export const JsonArraySchema = z.array(JsonValue).superRefine((arr, ctx) => {
 export const NonEmptyJsonArraySchema = z.array(JsonValue).min(1).superRefine((arr, ctx) => {
   const size = JSON.stringify(arr).length;
   if (size > 512_000) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'JSON array is too large.' });
+    ctx.addIssue({ code: 'custom', message: 'JSON array is too large.' });
   }
 });
 
-export function parseArgs<T extends ZodTypeAny>(schema: T, args: ToolArgs): z.infer<T> {
+export function parseArgs<T extends ZodType>(schema: T, args: ToolArgs): z.infer<T> {
   const result = schema.safeParse(args);
   if (!result.success) {
     const issue = result.error.issues[0];
