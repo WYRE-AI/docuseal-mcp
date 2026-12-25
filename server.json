@@ -1,0 +1,67 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.WYRE-AI/docuseal-mcp",
+  "title": "DocuSeal",
+  "description": "MCP sidecar for the DocuSeal REST API (submissions, submitters, templates) via X-Auth-Token.",
+  "repository": {
+    "url": "https://github.com/WYRE-AI/docuseal-mcp",
+    "source": "github"
+  },
+  "version": "0.0.0",
+  "websiteUrl": "https://github.com/WYRE-AI/docuseal-mcp",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/wyre-ai/docuseal-mcp:0.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "DOCUSEAL_API_KEY",
+          "description": "DocuSeal API key. Sent upstream as X-Auth-Token.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "DOCUSEAL_BASE_URL",
+          "description": "DocuSeal HTTPS base URL: https://api.docuseal.com (default), https://api.docuseal.eu, or a self-hosted origin that resolves only to public addresses.",
+          "isRequired": false,
+          "default": "https://api.docuseal.com",
+          "format": "string"
+        },
+        {
+          "name": "DOCUSEAL_TOOL_TIERS",
+          "description": "Comma-separated tool tiers: read, write, admin. Default read,write,admin. X-Conduit-Tool-Tiers can only narrow this set.",
+          "isRequired": false,
+          "default": "read,write,admin",
+          "format": "string"
+        },
+        {
+          "name": "MCP_TRANSPORT",
+          "description": "Set to 'stdio' for local CLI use; the image defaults to 'http' for gateway hosting.",
+          "isRequired": true,
+          "default": "stdio",
+          "format": "string",
+          "value": "stdio"
+        },
+        {
+          "name": "AUTH_MODE",
+          "description": "Credential source: 'env' reads DOCUSEAL_* credentials locally; 'gateway' expects X-Docuseal-* headers from the WYRE MCP Gateway.",
+          "isRequired": true,
+          "default": "env",
+          "format": "string",
+          "value": "env"
+        },
+        {
+          "name": "LOG_LEVEL",
+          "description": "Log verbosity: debug, info, warn, error",
+          "isRequired": false,
+          "default": "info",
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
