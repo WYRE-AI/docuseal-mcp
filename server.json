@@ -26,7 +26,7 @@
         },
         {
           "name": "DOCUSEAL_BASE_URL",
-          "description": "DocuSeal HTTPS base URL: https://api.docuseal.com (default), https://api.docuseal.eu, or a self-hosted origin.",
+          "description": "DocuSeal HTTPS base URL: https://api.docuseal.com (default), https://api.docuseal.eu, or a self-hosted origin that resolves only to public addresses.",
           "isRequired": false,
           "default": "https://api.docuseal.com",
           "format": "string"
